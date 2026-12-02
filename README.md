@@ -139,7 +139,7 @@ Arka planda tamamen PowerShell + WinForms kullanılır; ağ istekleri arayüzü 
 
 ### Antigravity notu
 
-LimitBar, Antigravity'nin giriş bilgisine hiç dokunmaz; kotayı CLI'ın kendi `agy usage` komutunu arka planda (pencere açmadan) çalıştırarak okur. `agy` PATH'te değilse winget'in kurulum klasörlerine de bakılır. Masaüstü Antigravity uygulaması tek başına yetmez; CLI'ı kurup `agy` ile bir kez giriş yapmanız gerekir. Hiç kullanılmamış model grupları (ör. Claude/GPT) ilk kullanımdan sonra görünür.
+LimitBar, Antigravity'nin giriş bilgisine hiç dokunmaz; kotayı CLI'ın kendi `agy usage` komutunu arka planda (pencere açmadan) çalıştırarak okur. `agy` PATH'te değilse winget'in kurulum klasörlerine de bakılır. CLI'ı kurup `agy` ile bir kez giriş yapmanız gerekir. LimitBar, `agy`'yi yalnızca Windows Kimlik Bilgisi Yöneticisi'nde Antigravity girişi kayıtlıysa çalıştırır; böylece giriş yoksa tarayıcı açılmaz. Sıfırlanma zamanı gelmeyen (henüz kullanılmamış görünen) model grupları, ör. Claude/GPT, panelde gösterilmez.
 
 ### Gemini notu
 

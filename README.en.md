@@ -115,7 +115,7 @@ LimitBar never signs in by itself. It reads the session the CLI tools already st
 
 ### Antigravity note
 
-LimitBar never touches Antigravity's login. It reads quota by running the CLI's own `agy usage` command in the background, with no window. If `agy` isn't on PATH, winget's install folders are checked too. The Antigravity desktop app alone isn't enough: install the CLI and sign in once with `agy`. Model groups you haven't used yet (e.g. Claude/GPT) appear after first use.
+LimitBar never touches Antigravity's login. It reads quota by running the CLI's own `agy usage` command in the background, with no window. If `agy` isn't on PATH, winget's install folders are checked too. Install the CLI and sign in once with `agy`. LimitBar only runs `agy` when an Antigravity login is stored in Windows Credential Manager, so no browser sign-in is triggered when you're signed out. Model groups that report no reset time (they look unused), e.g. Claude/GPT, are hidden.
 
 ### Gemini note
 

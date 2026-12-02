@@ -394,7 +394,15 @@ $FetchScript = {
     if (-not $exe) { return $null }
     $r = New-Result 'Antigravity'
     try {
-      $psi = New-Object Diagnostics.ProcessStartInfo $exe, 'usage --output-format json'
+      # Giriş yoksa agy tarayıcıda oturum açmayı başlatabilir; her yenilemede bunu tetiklememek için
+      # önce kayıtlı giriş var mı bak (yalnızca hedef adı listelenir, gizli bilgi okunmaz).
+      # cmdkey çıktısı dile göre değişir: kayıt varsa hedef adı başlıkla birlikte iki kez geçer.
+      $ck = Join-Path $env:SystemRoot 'System32\cmdkey.exe'
+      if (Test-Path -LiteralPath $ck) {
+        $hits = @(& $ck '/list:gemini:antigravity' 2>$null | Where-Object { $_ -match 'gemini:antigravity' }).Count
+        if ($hits -lt 2) { $r.Error = 'Antigravity''ye giriş yapılmamış. agy komutunu bir kez çalıştırıp giriş yapın.'; return $r }
+      }
+      $psi =New-Object Diagnostics.ProcessStartInfo $exe, 'usage --output-format json'
       $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
       $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
       $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
@@ -1085,8 +1093,13 @@ function Set-TrayIcon {
     if ($null -ne $m) { $parts += ('{0} %{1}' -f $r.Name, [math]::Round($m)) }
     elseif ($r.Error) { $parts += "$($r.Name) hata" }
   }
-  $tip = if ($parts.Count) { 'LimitBar · ' + ($parts -join ' · ') } else { 'LimitBar' }
-  if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
+  # Windows ipucu en fazla 63 karakter: sayıyı ortadan kesmemek için sondaki servisleri bütün olarak düşür
+  $tip = 'LimitBar'
+  foreach ($part in $parts) {
+    $next = $(if ($tip -eq 'LimitBar') { 'LimitBar · ' } else { "$tip · " }) + $part
+    if ($next.Length -gt 63) { break }
+    $tip = $next
+  }
   $Tray.Text = $tip
 }
 
