@@ -19,7 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$LBVersion = '1.3.0'
+$LBVersion = '1.3.1'
 $RepoUrl = 'https://github.com/gelistirici-user/LimitBar'
 
 # ---------------------------------------------------------------------------
@@ -402,14 +402,37 @@ $FetchScript = {
         $hits = @(& $ck '/list:gemini:antigravity' 2>$null | Where-Object { $_ -match 'gemini:antigravity' }).Count
         if ($hits -lt 2) { $r.Error = 'Antigravity''ye giriş yapılmamış. agy komutunu bir kez çalıştırıp giriş yapın.'; return $r }
       }
-      $psi =New-Object Diagnostics.ProcessStartInfo $exe, 'usage --output-format json'
-      $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
-      $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
-      $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
-      $p = [Diagnostics.Process]::Start($psi)
-      $outTask = $p.StandardOutput.ReadToEndAsync(); $errTask = $p.StandardError.ReadToEndAsync()
-      if (-not $p.WaitForExit(30000)) { try { $p.Kill() } catch {}; throw 'agy usage 30 saniyede yanıt vermedi.' }
-      $out = $outTask.Result; $err = $errTask.Result
+      # agy, son güncelleme kontrolünün üzerinden birkaç dakika geçtiyse arka planda kendi
+      # güncelleyicisini yeni bir konsolla başlatır; bu da ekranda bir an terminal penceresi açar.
+      # Kontrol zamanı last_check.timestamp dosyasının değişme tarihinden okunur: çalıştırmadan önce
+      # "şimdi" yap, bitince eski değerine geri al. Böylece pencere açılmaz ve kullanıcının kendi
+      # agy oturumları güncellemeleri eskisi gibi denetler. Damga ayarlanamazsa bu tur atlanır.
+      $stamp = Join-Path $H '.gemini\antigravity-cli\last_check.timestamp'
+      $stampExisted = Test-Path -LiteralPath $stamp
+      $stampOld = $null
+      try {
+        if ($stampExisted) { $stampOld = [IO.File]::GetLastWriteTimeUtc($stamp) }
+        else { [IO.File]::WriteAllBytes($stamp, [byte[]]@()) }
+        [IO.File]::SetLastWriteTimeUtc($stamp, [DateTime]::UtcNow)
+      } catch {
+        $r.Note = 'Antigravity güncelleme damgası ayarlanamadı; pencere açmamak için bu yenileme atlandı.'
+        return $r
+      }
+      try {
+        $psi = New-Object Diagnostics.ProcessStartInfo $exe, 'usage --output-format json'
+        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+        $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+        $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+        $p = [Diagnostics.Process]::Start($psi)
+        $outTask = $p.StandardOutput.ReadToEndAsync(); $errTask = $p.StandardError.ReadToEndAsync()
+        if (-not $p.WaitForExit(30000)) { try { $p.Kill() } catch {}; throw 'agy usage 30 saniyede yanıt vermedi.' }
+        $out = $outTask.Result; $err = $errTask.Result
+      } finally {
+        try {
+          if ($stampExisted) { [IO.File]::SetLastWriteTimeUtc($stamp, $stampOld) }
+          else { Remove-Item -LiteralPath $stamp -Force -ErrorAction SilentlyContinue }
+        } catch {}
+      }
       $json = $null
       $i = $out.IndexOf('{')
       if ($i -ge 0) { try { $json = $out.Substring($i) | ConvertFrom-Json } catch {} }

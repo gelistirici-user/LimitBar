@@ -115,7 +115,7 @@ LimitBar never signs in by itself. It reads the session the CLI tools already st
 
 ### Antigravity note
 
-LimitBar never touches Antigravity's login. It reads quota by running the CLI's own `agy usage` command in the background, with no window. If `agy` isn't on PATH, winget's install folders are checked too. Install the CLI and sign in once with `agy`. LimitBar only runs `agy` when an Antigravity login is stored in Windows Credential Manager, so no browser sign-in is triggered when you're signed out. Model groups that report no reset time (they look unused), e.g. Claude/GPT, are hidden.
+LimitBar never touches Antigravity's login. It reads quota by running the CLI's own `agy usage` command in the background. Every few minutes `agy` starts its own updater in a new console, which flashes a terminal window, so while the command runs LimitBar briefly sets the date of `%USERPROFILE%\.gemini\antigravity-cli\last_check.timestamp` to now and then restores it; `agy`'s own update checks are unaffected. If `agy` isn't on PATH, winget's install folders are checked too. Install the CLI and sign in once with `agy`. LimitBar only runs `agy` when an Antigravity login is stored in Windows Credential Manager, so no browser sign-in is triggered when you're signed out. Model groups that report no reset time (they look unused), e.g. Claude/GPT, are hidden.
 
 ### Gemini note
 
