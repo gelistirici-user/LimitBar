@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 <#
-  LimitBar - Windows tepsi uygulaması: Claude Code, Codex ve Gemini CLI kullanım limitleri.
+  LimitBar - Windows tepsi uygulaması: Claude Code, Codex, Gemini CLI ve Antigravity kullanım limitleri.
   CodexBar (steipete) fikrinden esinlenmiştir; ek kurulum gerektirmez (PowerShell + WinForms).
   https://github.com/gelistirici-user/LimitBar
 
@@ -19,7 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$LBVersion = '1.2.1'
+$LBVersion = '1.3.0'
 $RepoUrl = 'https://github.com/gelistirici-user/LimitBar'
 
 # ---------------------------------------------------------------------------
@@ -374,7 +374,62 @@ $FetchScript = {
     $r
   }
 
-  @(Get-Claude; Get-Codex; Get-Gemini) | Where-Object { $_ }
+  # ------------------------------ Antigravity ------------------------------
+  # Antigravity CLI girişini Windows Kimlik Bilgisi Yöneticisi'nde tutar; LimitBar ona dokunmaz.
+  # Kotayı CLI'ın kendi komutuyla okur: agy usage --json (model grubu başına 5 saatlik + haftalık)
+  function Find-Agy {
+    $cmd = Get-Command agy.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    # Uygulama, agy kurulmadan önce başladıysa PATH güncel olmayabilir: winget konumlarına da bak
+    $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\agy.exe'
+    if (Test-Path -LiteralPath $links) { return $links }
+    $pkg = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Filter 'Google.AntigravityCLI*' -Directory -ErrorAction SilentlyContinue |
+      ForEach-Object { Join-Path $_.FullName 'agy.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($pkg) { return $pkg }
+    $null
+  }
+
+  function Get-Antigravity {
+    $exe = Find-Agy
+    if (-not $exe) { return $null }
+    $r = New-Result 'Antigravity'
+    try {
+      $psi = New-Object Diagnostics.ProcessStartInfo $exe, 'usage --output-format json'
+      $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+      $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+      $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+      $p = [Diagnostics.Process]::Start($psi)
+      $outTask = $p.StandardOutput.ReadToEndAsync(); $errTask = $p.StandardError.ReadToEndAsync()
+      if (-not $p.WaitForExit(30000)) { try { $p.Kill() } catch {}; throw 'agy usage 30 saniyede yanıt vermedi.' }
+      $out = $outTask.Result; $err = $errTask.Result
+      $json = $null
+      $i = $out.IndexOf('{')
+      if ($i -ge 0) { try { $json = $out.Substring($i) | ConvertFrom-Json } catch {} }
+      $groups = @($json.command.data.groups | Where-Object { $_ })
+      if (-not $json -or $json.status -ne 'SUCCESS' -or -not $groups.Count) {
+        $msg = (($err + "`n" + $out) -split "`n" | Where-Object { $_.Trim() } | Select-Object -Last 1)
+        if ("$err $out" -match '(?i)not logged in|log ?in|sign ?in|unauthenticated') { $r.Error = 'Antigravity''ye giriş yapılmamış. agy komutunu bir kez çalıştırıp giriş yapın.' }
+        elseif ($msg) { $r.Error = "agy usage: $([string]$msg.Trim())" }
+        else { $r.Error = "agy usage hata verdi (çıkış kodu $($p.ExitCode))." }
+        return $r
+      }
+      foreach ($g in $groups) {
+        $short = switch -Regex ([string]$g.name) { '^Gemini' { 'Gemini'; break } '(?i)claude|gpt' { 'Claude/GPT'; break } default { [string]$g.name } }
+        # Diğer servislerle aynı sıra: önce 5 saatlik, sonra haftalık
+        foreach ($b in @($g.buckets | Sort-Object { if ($_.window -eq '5h') { 0 } else { 1 } })) {
+          $reset = FromIso $b.reset_time
+          # Hiç kullanılmamış grupların sıfırlanma zamanı 1970 gelir: boş çubuk göstermeye gerek yok
+          if (-not $reset -or $reset.Year -lt 2000) { continue }
+          $label = switch ([string]$b.window) { '5h' { '5 saatlik' } 'weekly' { 'Haftalık' } default { [string]$b.name } }
+          $r.Windows += New-Window "$label · $short" ((1 - [double]$b.remaining_fraction) * 100) $reset
+        }
+      }
+      if ($r.Windows.Count -eq 0) { $r.Note = 'Henüz kullanım yok; limitler ilk kullanımdan sonra görünür.' }
+    } catch { $r.Error = "agy usage çalıştırılamadı: $($_.Exception.Message)" }
+    $r
+  }
+
+  @(Get-Claude; Get-Codex; Get-Gemini; Get-Antigravity) | Where-Object { $_ }
 }
 
 if ($Demo) {
@@ -393,6 +448,9 @@ if ($Demo) {
       [pscustomobject]@{ Name = 'Gemini'; Plan = 'Standard'; Error = $null; Note = $null; Windows = @(
         (W 'Günlük · Pro' 30 $now.Date.AddDays(1)),
         (W 'Günlük · Flash' 5 $now.Date.AddDays(1))) }
+      [pscustomobject]@{ Name = 'Antigravity'; Plan = $null; Error = $null; Note = $null; Windows = @(
+        (W '5 saatlik · Gemini' 24 $now.AddHours(3).AddMinutes(20)),
+        (W 'Haftalık · Gemini' 38 $now.AddDays(5).AddHours(2))) }
     )
   }
 }

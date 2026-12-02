@@ -1,6 +1,6 @@
 # LimitBar
 
-**Claude Code, Codex ve Gemini CLI kullanım limitlerinizi Windows görev çubuğunda gösteren küçük bir tepsi uygulaması.**
+**Claude Code, Codex, Gemini CLI ve Antigravity kullanım limitlerinizi Windows görev çubuğunda gösteren küçük bir tepsi uygulaması.**
 
 [English](README.en.md)
 
@@ -25,6 +25,7 @@ macOS için yazılmış [CodexBar](https://github.com/steipete/CodexBar) uygulam
 | **Claude Code** | 5 saatlik, haftalık, model bazlı haftalık limitler (ör. **Fable**), ek kullanım | Claude Pro / Max / Team / Enterprise aboneliğiyle `claude` CLI'a giriş yapılmış olması |
 | **Codex** | 5 saatlik ve/veya haftalık, modele özel limitler, kredi bakiyesi | ChatGPT hesabıyla Codex'e (CLI veya masaüstü uygulaması) giriş yapılmış olması |
 | **Gemini CLI** | Günlük Pro / Flash / Flash-Lite kotası | Google hesabıyla `gemini` CLI'a giriş yapılmış olması (bkz. [Gemini notu](#gemini-notu)) |
+| **Antigravity** | Model grubu başına (Gemini, Claude/GPT) 5 saatlik ve haftalık limit | Antigravity CLI (`agy`) kurulu ve giriş yapılmış olması (bkz. [Antigravity notu](#antigravity-notu)) |
 
 Giriş yapılmamış servisler panelde hiç görünmez.
 
@@ -119,6 +120,7 @@ LimitBar kendi başına giriş yapmaz. CLI araçlarının bilgisayarınıza kayd
 | Claude Code | `%USERPROFILE%\.claude\.credentials.json` (veya `%CLAUDE_CONFIG_DIR%`) | `api.anthropic.com/api/oauth/usage` |
 | Codex | `%USERPROFILE%\.codex\auth.json` (veya `%CODEX_HOME%`) | `chatgpt.com/backend-api/wham/usage` |
 | Gemini CLI | `%USERPROFILE%\.gemini\oauth_creds.json` | `cloudcode-pa.googleapis.com` (`loadCodeAssist`, `retrieveUserQuota`) |
+| Antigravity | Okunmaz (giriş Windows Kimlik Bilgisi Yöneticisi'nde kalır) | `agy usage --output-format json` komutu |
 
 **Token yenileme:** Claude veya Codex tokenının süresi dolmuşsa LimitBar, CLI'ın kendisinin yaptığı gibi tokenı yeniler ve yenisini aynı dosyaya geri yazar; böylece CLI çalışmaya devam eder. Bunu istemiyorsanız `-NoRefresh` kullanın: süresi dolan token için panel uyarı gösterir, siz `claude` / `codex` çalıştırınca CLI tokenı kendisi yeniler. Gemini tokenı yalnızca bellekte yenilenir, dosyaya yazılmaz.
 
@@ -134,6 +136,10 @@ Arka planda tamamen PowerShell + WinForms kullanılır; ağ istekleri arayüzü 
 | **Antivirüs uyarısı** | Uygulama, konsol penceresi göstermemek için `wscript` ile gizli bir PowerShell başlatır; bazı antivirüsler bu kalıbı şüpheli bulabilir. Kaynak kodun tamamı bu repodadır, inceleyebilirsiniz. |
 | **"running scripts is disabled"** | Kurulumu yukarıdaki komutlarla (`-ExecutionPolicy Bypass`) yapın. Şirket bilgisayarlarında grup ilkesi betikleri tamamen engelliyorsa BT ekibinize danışın. |
 | **Servis panelde yok** | O servise bu Windows kullanıcısıyla giriş yapılmamış. CLI'ı **WSL içinde** kullanıyorsanız oturum dosyaları Linux tarafındadır ve LimitBar onları göremez. |
+
+### Antigravity notu
+
+LimitBar, Antigravity'nin giriş bilgisine hiç dokunmaz; kotayı CLI'ın kendi `agy usage` komutunu arka planda (pencere açmadan) çalıştırarak okur. `agy` PATH'te değilse winget'in kurulum klasörlerine de bakılır. Masaüstü Antigravity uygulaması tek başına yetmez; CLI'ı kurup `agy` ile bir kez giriş yapmanız gerekir. Hiç kullanılmamış model grupları (ör. Claude/GPT) ilk kullanımdan sonra görünür.
 
 ### Gemini notu
 
@@ -155,7 +161,7 @@ Tokenı yenilemek için gereken OAuth istemci bilgisi koda gömülü değildir; 
 
 ## Katkı
 
-Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Yeni bir servis eklemek için `LimitBar.ps1` içindeki `Get-Claude` / `Get-Codex` / `Get-Gemini` fonksiyonlarına benzer bir fonksiyon yazıp sonuç listesine eklemeniz yeterli. Değişiklikleri gerçek hesaplara dokunmadan `-Demo` ve `-Screenshot` ile deneyebilirsiniz.
+Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Yeni bir servis eklemek için `LimitBar.ps1` içindeki `Get-Claude` / `Get-Codex` / `Get-Gemini` / `Get-Antigravity` fonksiyonlarına benzer bir fonksiyon yazıp sonuç listesine eklemeniz yeterli. Değişiklikleri gerçek hesaplara dokunmadan `-Demo` ve `-Screenshot` ile deneyebilirsiniz.
 
 ## Lisans
 

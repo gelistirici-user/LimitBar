@@ -1,6 +1,6 @@
 # LimitBar
 
-**A tiny Windows tray app that shows your Claude Code, Codex and Gemini CLI usage limits.**
+**A tiny Windows tray app that shows your Claude Code, Codex, Gemini CLI and Antigravity usage limits.**
 
 [Türkçe](README.md)
 
@@ -27,6 +27,7 @@ Inspired by [CodexBar](https://github.com/steipete/CodexBar) for macOS.
 | **Claude Code** | 5-hour, weekly, per-model weekly limits (e.g. **Fable**), extra usage | Signed in to the `claude` CLI with a Pro / Max / Team / Enterprise plan |
 | **Codex** | 5-hour and/or weekly, per-model limits, credit balance | Signed in to Codex (CLI or desktop app) with a ChatGPT account |
 | **Gemini CLI** | Daily Pro / Flash / Flash-Lite quota | Signed in to the `gemini` CLI with Google (see [Gemini note](#gemini-note)) |
+| **Antigravity** | 5-hour and weekly limits per model group (Gemini, Claude/GPT) | Antigravity CLI (`agy`) installed and signed in (see [Antigravity note](#antigravity-note)) |
 
 Services you are not signed in to are simply hidden.
 
@@ -98,6 +99,7 @@ LimitBar never signs in by itself. It reads the session the CLI tools already st
 | Claude Code | `%USERPROFILE%\.claude\.credentials.json` (or `%CLAUDE_CONFIG_DIR%`) | `api.anthropic.com/api/oauth/usage` |
 | Codex | `%USERPROFILE%\.codex\auth.json` (or `%CODEX_HOME%`) | `chatgpt.com/backend-api/wham/usage` |
 | Gemini CLI | `%USERPROFILE%\.gemini\oauth_creds.json` | `cloudcode-pa.googleapis.com` (`loadCodeAssist`, `retrieveUserQuota`) |
+| Antigravity | Not read (the login stays in Windows Credential Manager) | the `agy usage --output-format json` command |
 
 **Token refresh:** if a Claude or Codex token has expired, LimitBar refreshes it the same way the CLI does and writes the new token back to the same file, so the CLI keeps working. Use `-NoRefresh` if you don't want that; the CLI will refresh the token itself next time you run it. Gemini tokens are refreshed in memory only.
 
@@ -110,6 +112,10 @@ LimitBar never signs in by itself. It reads the session the CLI tools already st
 | **No icon** | Check the **^** overflow area. Otherwise start `LimitBar.ps1` directly from PowerShell to see the error. |
 | **Antivirus warning** | To hide the console window, the app starts PowerShell hidden via `wscript`, a pattern some antivirus products flag. The full source is in this repo. |
 | **Service missing** | You're not signed in to it as this Windows user. CLIs running **inside WSL** keep their credentials on the Linux side, which LimitBar cannot see. |
+
+### Antigravity note
+
+LimitBar never touches Antigravity's login. It reads quota by running the CLI's own `agy usage` command in the background, with no window. If `agy` isn't on PATH, winget's install folders are checked too. The Antigravity desktop app alone isn't enough: install the CLI and sign in once with `agy`. Model groups you haven't used yet (e.g. Claude/GPT) appear after first use.
 
 ### Gemini note
 
